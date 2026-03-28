@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>保护色模拟实验 · 温和选择版</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Courier New', monospace;
+        }
+        body {
+            background: #1e4a2a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background: #f2e2c6;
+            border-radius: 50px;
+            border: 6px solid #b48b4b;
+            box-shadow: 0 15px 0 #745f38;
+            padding: 25px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 36px;
+            color: #1b511b;
+            margin: 0 0 10px;
+        }
+        .sub {
+            text-align: center;
+            font-size: 20px;
+            background: #ead09a;
+            display: inline-block;
+            padding: 6px 25px;
+            margin: 0 auto 20px;
+            border-radius: 40px;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .btn {
+            background: #ffd966;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 25px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #1e541e;
+            border-bottom: 5px solid #b07f3a;
+            cursor: pointer;
+            transition: 0.05s linear;
+        }
+        .btn:active { transform: translateY(4px); border-bottom-width: 2px; }
+        .bg-select {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #5f8745;
+            padding: 8px 20px;
+            border-radius: 50px;
+        }
+        .bg-select label { font-size: 20px; color: white; }
+        input[type="color"] { width: 50px; height: 45px; border-radius: 30px; border: 3px solid white; cursor: pointer; }
+        .bg-buttons { display: flex; gap: 8px; }
+        .bg-btn { width: 45px; height: 45px; border-radius: 50%; border: 3px solid white; cursor: pointer; }
+        canvas {
+            display: block;
+            margin: 15px auto;
+            background: #3a7734;
+            border-radius: 25px;
+            box-shadow: 0 6px 0 #1f481f;
+            width: 100%;
+            height: auto;
+            cursor: crosshair;
+        }
+        .stats {
+            background: #527a3a;
+            border-radius: 40px;
+            padding: 15px;
+            margin: 15px 0;
+            color: #ffffdd;
+            font-size: 20px;
+            text-align: center;
+        }
+        .stats span { font-weight: bold; font-size: 28px; margin: 0 10px; }
+        .ratio-bar {
+            display: flex;
+            height: 35px;
+            width: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .bar-female { background: #ffb6c1; text-align: center; line-height: 35px; }
+        .bar-male { background: #a4d0ff; text-align: center; line-height: 35px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fcf3cf;
+            border-radius: 25px;
+            overflow: hidden;
+            font-size: 16px;
+            text-align: center;
+        }
+        th {
+            background: #61853b;
+            color: #fdf0b2;
+            padding: 10px 5px;
+            border: 1px solid #b4924b;
+        }
+        td {
+            padding: 8px 5px;
+            border: 1px solid #b4924b;
+            background: #fffde7;
+        }
+        .footer { text-align: center; color: #ecdba2; margin-top: 20px; font-size: 16px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🌿 保护色模拟实验 · 自然选择</h1>
+    <div style="text-align: center;"><span class="sub">环境背景可调 | 温和选择 · 渐进演化</span></div>
+
+    <canvas id="paperCanvas" width="800" height="500"></canvas>
+
+    <div class="controls">
+        <div class="bg-select">
+            <label>🎨 背景色:</label>
+            <input type="color" id="bgColorPicker" value="#3a7734">
+        </div>
+        <div class="bg-buttons">
+            <div class="bg-btn" style="background:#e63946;" title="红背景" id="setRedBg"></div>
+            <div class="bg-btn" style="background:#f1c40f;" title="黄背景" id="setYellowBg"></div>
+            <div class="bg-btn" style="background:#3498db;" title="蓝背景" id="setBlueBg"></div>
+            <div class="bg-btn" style="background:#2ecc71;" title="绿背景" id="setGreenBg"></div>
+        </div>
+        <button class="btn" id="huntBtn">🐦 捕食一轮</button>
+        <button class="btn" id="reproduceBtn">🧬 繁殖+混合</button>
+        <button class="btn" id="resetBtn">🔄 重新开始</button>
+    </div>
+
+    <div class="stats">
+        <div>剩余: <span id="totalCount">100</span> &nbsp; 🔴红: <span id="redCount">25</span> &nbsp; 🟡黄: <span id="yellowCount">25</span> &nbsp; 🔵蓝: <span id="blueCount">25</span> &nbsp; 🟢绿: <span id="greenCount">25</span></div>
+        <div class="ratio-bar" id="ratioBar">
+            <div class="bar-female" id="barRed" style="width:25%; background:#e63946;">红</div>
+            <div class="bar-male" id="barYellow" style="width:25%; background:#f1c40f;">黄</div>
+            <div class="bar-female" id="barBlue" style="width:25%; background:#3498db;">蓝</div>
+            <div class="bar-male" id="barGreen" style="width:25%; background:#2ecc71;">绿</div>
+        </div>
+        <div>总捕食次数: <span id="huntCount">0</span> &nbsp; 当前代数: <span id="generation">1</span></div>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="dataTable">
+            <thead>
+                <tr><th rowspan="2">颜色</th>
+                    <th colspan="2">第一代</th>
+                    <th colspan="2">第二代</th>
+                    <th colspan="2">第三代</th>
+                    <th colspan="2">第四代</th>
+                    <th colspan="2">第五代</th>
+                </tr>
+                <tr>
+                    <th>开始数</th><th>幸存数</th>
+                    <th>开始数</th><th>幸存数</th>
+                    <th>开始数</th><th>幸存数</th>
+                    <th>开始数</th><th>幸存数</th>
+                    <th>开始数</th><th>幸存数</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+    <div class="footer">💡 点击纸片可手动移除 | 捕食概率根据颜色与背景的对比度（温和计算） | 每个幸存者产生3个后代</div>
+</div>
+
+<script>
+(function(){
+    // ---------- 纸片颜色RGB ----------
+    const COLOR_RGB = {
+        red:   { r:230, g:57,  b:70  },  // #e63946
+        yellow:{ r:241, g:196, b:15  },  // #f1c40f
+        blue:  { r:52,  g:152, b:219 },  // #3498db
+        green: { r:46,  g:204, b:113 }   // #2ecc71
+    };
+    const COLOR_HEX = { red:'#e63946', yellow:'#f1c40f', blue:'#3498db', green:'#2ecc71' };
+    const COLORS = ['red','yellow','blue','green'];
+    const COLOR_NAMES = { red:'红色', yellow:'黄色', blue:'蓝色', green:'绿色' };
+
+    // 初始种群 100张，每种25
+    let papers = [];
+    let generation = 1;
+    let huntCount = 0;      // 捕食轮次（用于代数逻辑，实际每轮捕食后需要繁殖才进下一代）
+    let currentBgColor = '#3a7734';
+    let history = { 1:{},2:{},3:{},4:{},5:{} }; // 存储每代开始数和幸存数
+
+    // DOM 元素
+    const canvas = document.getElementById('paperCanvas');
+    const ctx = canvas.getContext('2d');
+    const totalSpan = document.getElementById('totalCount');
+    const redSpan = document.getElementById('redCount');
+    const yellowSpan = document.getElementById('yellowCount');
+    const blueSpan = document.getElementById('blueCount');
+    const greenSpan = document.getElementById('greenCount');
+    const barRed = document.getElementById('barRed');
+    const barYellow = document.getElementById('barYellow');
+    const barBlue = document.getElementById('barBlue');
+    const barGreen = document.getElementById('barGreen');
+    const huntCountSpan = document.getElementById('huntCount');
+    const generationSpan = document.getElementById('generation');
+    const tableBody = document.getElementById('tableBody');
+    const bgColorPicker = document.getElementById('bgColorPicker');
+
+    // ---------- 辅助函数 ----------
+    function hexToRgb(hex) {
+        let r = parseInt(hex.slice(1,3),16);
+        let g = parseInt(hex.slice(3,5),16);
+        let b = parseInt(hex.slice(5,7),16);
+        return {r,g,b};
+    }
+    function colorDistance(c1, c2) {
+        return Math.sqrt((c1.r-c2.r)**2 + (c1.g-c2.g)**2 + (c1.b-c2.b)**2);
+    }
+
+    // 生成纸片数组
+    function generatePapers(counts) {
+        let arr = [];
+        for(let i=0;i<counts.red;i++) arr.push({color:'red', x:0,y:0});
+        for(let i=0;i<counts.yellow;i++) arr.push({color:'yellow', x:0,y:0});
+        for(let i=0;i<counts.blue;i++) arr.push({color:'blue', x:0,y:0});
+        for(let i=0;i<counts.green;i++) arr.push({color:'green', x:0,y:0});
+        return arr;
+    }
+
+    // 随机撒纸片（避免重叠）
+    function scatterPapers(paperArray) {
+        const tries = 2000;
+        const minDist = 28;
+        for(let p of paperArray) {
+            let placed = false;
+            for(let t=0; t<tries; t++) {
+                let x = 20 + Math.random() * (canvas.width - 80);
+                let y = 20 + Math.random() * (canvas.height - 80);
+                let ok = true;
+                for(let other of paperArray) {
+                    if(other === p) continue;
+                    if(other.x && other.y) {
+                        let dx = x - other.x, dy = y - other.y;
+                        if(Math.hypot(dx,dy) < minDist) { ok=false; break; }
+                    }
+                }
+                if(ok) { p.x=x; p.y=y; placed=true; break; }
+            }
+            if(!placed) { p.x = 30+Math.random()*(canvas.width-100); p.y = 30+Math.random()*(canvas.height-100); }
+        }
+    }
+
+    // 记录开始数
+    function recordStart(gen) {
+        let red=0,yellow=0,blue=0,green=0;
+        papers.forEach(p=>{ if(p.color==='red') red++; else if(p.color==='yellow') yellow++; else if(p.color==='blue') blue++; else green++; });
+        history[gen] = history[gen] || {};
+        history[gen].start = {red,yellow,blue,green};
+    }
+    // 记录幸存数
+    function recordSurvive(gen) {
+        let red=0,yellow=0,blue=0,green=0;
+        papers.forEach(p=>{ if(p.color==='red') red++; else if(p.color==='yellow') yellow++; else if(p.color==='blue') blue++; else green++; });
+        history[gen].survive = {red,yellow,blue,green};
+    }
+
+    // 更新UI显示
+    function updateUI() {
+        let red=0,yellow=0,blue=0,green=0;
+        papers.forEach(p=>{ if(p.color==='red') red++; else if(p.color==='yellow') yellow++; else if(p.color==='blue') blue++; else green++; });
+        totalSpan.innerText = papers.length;
+        redSpan.innerText = red;
+        yellowSpan.innerText = yellow;
+        blueSpan.innerText = blue;
+        greenSpan.innerText = green;
+
+        let total = red+yellow+blue+green;
+        let rw = total ? (red/total*100) : 0;
+        let yw = total ? (yellow/total*100) : 0;
+        let bw = total ? (blue/total*100) : 0;
+        let gw = total ? (green/total*100) : 0;
+        barRed.style.width = rw+'%';
+        barYellow.style.width = yw+'%';
+        barBlue.style.width = bw+'%';
+        barGreen.style.width = gw+'%';
+        barRed.innerText = rw>5 ? Math.round(rw)+'%' : '';
+        barYellow.innerText = yw>5 ? Math.round(yw)+'%' : '';
+        barBlue.innerText = bw>5 ? Math.round(bw)+'%' : '';
+        barGreen.innerText = gw>5 ? Math.round(gw)+'%' : '';
+
+        huntCountSpan.innerText = huntCount;
+        generationSpan.innerText = generation;
+
+        // 绘制画布
+        drawCanvas();
+
+        // 刷新表格：分开显示开始数和幸存数
+        let html = '';
+        for(let color of COLORS) {
+            let row = `<tr><td style="text-align:left">${COLOR_NAMES[color]}</td>`;
+            for(let g=1; g<=5; g++) {
+                let start = history[g]?.start?.[color] ?? '-';
+                let survive = history[g]?.survive?.[color] ?? '-';
+                row += `<td>${start}</td><td>${survive}</td>`;
+            }
+            row += '</tr>';
+            html += row;
+        }
+        tableBody.innerHTML = html;
+    }
+
+    function drawCanvas() {
+        ctx.fillStyle = currentBgColor;
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        for(let p of papers) {
+            ctx.fillStyle = COLOR_HEX[p.color];
+            ctx.fillRect(p.x-9, p.y-9, 20, 20);
+            ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(p.x-9, p.y-9, 20, 20);
+        }
+        ctx.font = 'bold 24px "Courier New"';
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#1e4f1e';
+        ctx.shadowBlur = 8;
+        ctx.fillText(`第 ${generation} 代`, canvas.width-120, 50);
+        ctx.shadowBlur = 0;
+    }
+
+    // 温和的捕食权重计算：使用对比度的平方根，缩小极端差距，使前几轮淘汰更平缓
+    function getHuntWeight(color, bgRgb) {
+        const paperRgb = COLOR_RGB[color];
+        let dist = colorDistance(paperRgb, bgRgb);
+        // 使用平方根让差异不那么剧烈，同时保证最小权重（防止0）
+        let weight = Math.sqrt(dist) + 0.2;
+        return weight;
+    }
+
+    // 捕食一轮 (至25张)
+    function hunting() {
+        if(papers.length <= 25) {
+            alert('已不足25张，请先繁殖');
+            return;
+        }
+        if(generation > 5) {
+            alert('实验已完成五代，请重置');
+            return;
+        }
+        // 如果当前代还没有开始记录，则记录开始数
+        if(!history[generation].start) recordStart(generation);
+
+        let bgRgb = hexToRgb(currentBgColor);
+        let current = [...papers];
+        while(current.length > 25) {
+            // 使用温和权重计算
+            const weights = current.map(p => getHuntWeight(p.color, bgRgb));
+            const totalWeight = weights.reduce((a,b)=>a+b,0);
+            let rand = Math.random() * totalWeight;
+            let idx=0, cum=0;
+            for(let i=0;i<weights.length;i++) {
+                cum += weights[i];
+                if(rand < cum) { idx=i; break; }
+            }
+            current.splice(idx,1);
+        }
+        papers = current;
+        scatterPapers(papers);
+        recordSurvive(generation);
+        huntCount++;
+        updateUI();
+    }
+
+    // 繁殖：每个幸存者产生3个后代（体色相同），然后混合
+    function reproduce() {
+        if(generation > 5) {
+            alert('已完成五代实验，请重置');
+            return;
+        }
+        if(!history[generation].survive) {
+            alert('请先进行捕食！');
+            return;
+        }
+        let survivors = [...papers];
+        let nextGen = [];
+        survivors.forEach(p => {
+            nextGen.push({color:p.color, x:0, y:0}); // 自己
+            for(let i=0;i<3;i++) nextGen.push({color:p.color, x:0, y:0});
+        });
+        papers = nextGen;
+        scatterPapers(papers);
+        if(generation < 5) {
+            generation++;
+            // 新的一代，自动记录开始数（当前数量即为新代开始数）
+            recordStart(generation);
+        }
+        updateUI();
+    }
+
+    function resetExp() {
+        if(confirm('重置将清空所有数据，确定吗？')) {
+            papers = generatePapers({red:25, yellow:25, blue:25, green:25});
+            scatterPapers(papers);
+            generation = 1;
+            huntCount = 0;
+            history = {1:{},2:{},3:{},4:{},5:{}};
+            recordStart(1);
+            updateUI();
+        }
+    }
+
+    // 手动移除纸片
+    canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const mx = (e.clientX - rect.left) * scaleX;
+        const my = (e.clientY - rect.top) * scaleY;
+        let minDist=35, idx=-1;
+        for(let i=0;i<papers.length;i++) {
+            let d = Math.hypot(mx - papers[i].x, my - papers[i].y);
+            if(d<minDist) { minDist=d; idx=i; }
+        }
+        if(idx!==-1 && papers.length>25) {
+            papers.splice(idx,1);
+            if(papers.length===25 && !history[generation].survive) recordSurvive(generation);
+            scatterPapers(papers);
+            updateUI();
+        } else if(papers.length<=25) alert('只剩25张，请繁殖');
+    });
+
+    // 背景颜色控制
+    bgColorPicker.addEventListener('input', (e) => {
+        currentBgColor = e.target.value;
+        drawCanvas();
+    });
+    document.getElementById('setRedBg').onclick = ()=>{ currentBgColor=COLOR_HEX.red; bgColorPicker.value=COLOR_HEX.red; drawCanvas(); };
+    document.getElementById('setYellowBg').onclick = ()=>{ currentBgColor=COLOR_HEX.yellow; bgColorPicker.value=COLOR_HEX.yellow; drawCanvas(); };
+    document.getElementById('setBlueBg').onclick = ()=>{ currentBgColor=COLOR_HEX.blue; bgColorPicker.value=COLOR_HEX.blue; drawCanvas(); };
+    document.getElementById('setGreenBg').onclick = ()=>{ currentBgColor=COLOR_HEX.green; bgColorPicker.value=COLOR_HEX.green; drawCanvas(); };
+
+    // 按钮绑定
+    document.getElementById('huntBtn').addEventListener('click', hunting);
+    document.getElementById('reproduceBtn').addEventListener('click', reproduce);
+    document.getElementById('resetBtn').addEventListener('click', resetExp);
+
+    // 初始化
+    resetExp();
+})();
+</script>
+</body>
+</html>
